@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import asyncio
+from typing import Any
 
 from rag_adapters.db import repo
 from rag_core.domain import DocStatus, DocumentEvent, Topics
-from rag_core.ports import Parser
+from rag_core.ports import Parser, StructuredParser
 from rag_core.services.ids import artifact_key, sha256_hex
 from rag_observability import get_logger
 
@@ -51,10 +52,20 @@ class ParserStage:
             )
             return
 
-        pages = await asyncio.to_thread(self.parser.parse, data, doc.content_type, doc.filename)
+        document: dict[str, Any] | None = None
+        if isinstance(self.parser, StructuredParser):  # e.g. Docling: keep its document tree
+            pages, document = await asyncio.to_thread(
+                self.parser.parse_structured, data, doc.content_type, doc.filename
+            )
+        else:
+            pages = await asyncio.to_thread(self.parser.parse, data, doc.content_type, doc.filename)
         key = artifact_key(event.tenant_id, event.doc_id, event.version, "parsed")
-        await self.deps.blob.put_json(
-            key, {"filename": doc.filename, "pages": [p.model_dump() for p in pages]}
-        )
+        artifact: dict[str, Any] = {
+            "filename": doc.filename,
+            "pages": [p.model_dump() for p in pages],
+        }
+        if document is not None:
+            artifact["document"] = document
+        await self.deps.blob.put_json(key, artifact)
         await self.deps.set_status(event, DocStatus.CHUNKING, sha256=digest, num_pages=len(pages))
         await self.deps.publish(Topics.DOC_PARSED, event.next(Topics.DOC_PARSED, key))

@@ -81,19 +81,27 @@ def approx_counter(text: str) -> int:
 def embedder_token_counter(model: str, cache_dir: str | None) -> TokenCounter:
     """Token counter of the embedding model itself, from the tokenizer.json in the local
     model cache (fastembed / Hugging Face layout). Falls back to `approx_counter`."""
+    for path in tokenizer_files(model, cache_dir):
+        try:
+            from tokenizers import Tokenizer
+
+            tok = Tokenizer.from_file(path)
+            tok.no_truncation()
+            return lambda text: len(tok.encode(text).ids)
+        except Exception:  # noqa: S112 - try the next candidate
+            continue
+    return approx_counter
+
+
+def tokenizer_files(model: str, cache_dir: str | None) -> list[str]:
+    """Candidate tokenizer.json files of `model` in the local model caches."""
     name = model.rsplit("/", 1)[-1].lower()
+    found: list[str] = []
     for root in [d for d in (cache_dir, os.getenv("HF_HOME")) if d]:
         for path in glob.glob(os.path.join(root, "**", "tokenizer.json"), recursive=True):
             if name in path.lower().replace("\\", "/"):
-                try:
-                    from tokenizers import Tokenizer
-
-                    tok = Tokenizer.from_file(path)
-                    tok.no_truncation()
-                    return lambda text: len(tok.encode(text).ids)
-                except Exception:  # noqa: S112 - try the next candidate
-                    continue
-    return approx_counter
+                found.append(path)
+    return found
 
 
 # ----------------------------------------------------------------------------- structure

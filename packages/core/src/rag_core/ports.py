@@ -166,5 +166,25 @@ class Chunker(Protocol):
     ) -> list[ChunkDraft]: ...
 
 
+@runtime_checkable
+class StructuredParser(Parser, Protocol):
+    """A parser that also returns a structured document model (e.g. Docling's), which a
+    `DocumentChunker` can use instead of the flat pages. None when the format has none."""
+
+    def parse_structured(
+        self, data: bytes, content_type: str, filename: str
+    ) -> tuple[list[ParsedPage], dict[str, Any] | None]: ...
+
+
+@runtime_checkable
+class DocumentChunker(Chunker, Protocol):
+    """A chunker that can chunk a `StructuredParser`'s document model; `chunk(pages)` stays
+    the fallback for documents parsed without one."""
+
+    def chunk_document(
+        self, document: dict[str, Any], filename: str | None = None
+    ) -> list[ChunkDraft]: ...
+
+
 class PiiMasker(Protocol):
     def mask(self, text: str) -> str: ...
