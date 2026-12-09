@@ -42,7 +42,7 @@ class SkillCache:
     def __init__(self, connect: Connect) -> None:
         self.connect = connect
         self._skills: list[AgentSkill] = []
-        self._at = 0.0
+        self._at = float("-inf")  # never: monotonic() can be < TTL right after boot
 
     async def get(self) -> list[AgentSkill]:
         if time.monotonic() - self._at > self.TTL:
