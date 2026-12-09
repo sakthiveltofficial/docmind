@@ -1,0 +1,190 @@
+/* DocMind auth pages (/login, /signup). Orange theme, scoped under .dm so nothing leaks into
+   the app. Font: DM Sans (next/font, self-hosted).
+
+   These pages never scroll: .dm is a fixed layer exactly the size of the viewport, and every
+   vertical size scales with the viewport height (vh, clamped), so the card always fits. */
+
+.dm {
+  --page: #3a1a00;
+  --card: #ffffff;
+  --ink: #111111;
+  --muted: #9b9b9b;
+  --line: #e6e6e6;
+  --field-line: #dcdcdc;
+  --orange: #ea6a0a;
+  --orange-dark: #d45d05;
+  --art: #070707;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  padding: clamp(10px, 4.5vh, 48px) clamp(12px, 3vw, 40px);
+  background: var(--page);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+.dm *, .dm *::before, .dm *::after { box-sizing: border-box; }
+
+/* ---------------------------------------------------------------- the white card */
+.dm-frame {
+  width: min(1040px, 100%);
+  height: min(680px, 100%);
+  display: grid;
+  grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
+  gap: clamp(14px, 2.4vh, 24px);
+  padding: clamp(12px, 2.6vh, 26px);
+  background: var(--card);
+  border-radius: 28px;
+  box-shadow: 0 40px 80px rgba(0, 0, 0, 0.25);
+}
+
+/* ---------------------------------------------------------------- left: artwork */
+.dm-art {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--art);
+  isolation: isolate;
+}
+.dm-art-headline {
+  position: absolute; z-index: 3; left: 36px; right: 36px; top: clamp(24px, 5vh, 40px);
+  margin: 0;
+  color: #fff;
+  font-size: clamp(26px, min(3.3vw, 5vh), 38px);
+  font-weight: 400;
+  line-height: 1.16;
+  letter-spacing: -0.01em;
+}
+
+/* CSS rendition of the light bars: soft vertical orange columns rising from the bottom.
+   Shown until /login/hero.mp4 exists and can play. */
+.dm-art-bars { position: absolute; inset: 0; z-index: 0; filter: blur(5px); }
+.dm-art-bars span {
+  position: absolute; bottom: -4%;
+  /* each column: bright at the base, burning orange, fading to black at the top, with soft
+     darker edges so neighbouring columns read as separate strips of light */
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0) 22%, rgba(0, 0, 0, 0) 78%, rgba(0, 0, 0, 0.3)),
+    linear-gradient(to top, #fff1e2 0%, #f9b06e 14%, #ef7417 34%, #c84a03 56%, rgba(110, 28, 0, 0) 100%);
+  opacity: .95;
+  animation: dm-rise 7s ease-in-out infinite alternate;
+}
+.dm-art-bars span:nth-child(1) { left: -2%; width: 14%; height: 52%; animation-delay: -1s; }
+.dm-art-bars span:nth-child(2) { left: 13%; width: 17%; height: 50%; animation-delay: -3s; }
+.dm-art-bars span:nth-child(3) { left: 31%; width: 16%; height: 46%; animation-delay: -5s; opacity: .85; }
+.dm-art-bars span:nth-child(4) { left: 48%; width: 14%; height: 40%; animation-delay: -2s; opacity: .7; }
+.dm-art-bars span:nth-child(5) { left: 63%; width: 10%; height: 28%; animation-delay: -4s; opacity: .35; }
+@keyframes dm-rise {
+  from { transform: translateY(4%) scaleY(0.94); }
+  to { transform: translateY(0) scaleY(1.04); }
+}
+
+.dm-art-video {
+  position: absolute; inset: 0; z-index: 1;
+  width: 100%; height: 100%; object-fit: cover;
+  opacity: 0; transition: opacity .6s ease;
+}
+.dm-art-video.ready { opacity: 1; }
+
+/* fine vertical fabric grain over everything */
+.dm-art-grain {
+  position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 3px);
+  mix-blend-mode: overlay;
+}
+
+/* ---------------------------------------------------------------- right: form */
+.dm-form {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 0; overflow: hidden;
+  padding: 0 28px;
+}
+.dm-form-wrap { width: 100%; max-width: 380px; }
+
+.dm-logo { display: block; height: clamp(26px, 5vh, 42px); width: auto; margin: 0 0 clamp(10px, 2.8vh, 26px); }
+
+.dm h1 {
+  margin: 0 0 clamp(6px, 1.8vh, 18px);
+  font-size: clamp(26px, 4.6vh, 38px); font-weight: 500; letter-spacing: -0.02em; line-height: 1.1;
+}
+.dm-sub { margin: 0; font-size: clamp(13px, 1.9vh, 15px); color: var(--muted); }
+.dm-rule { border: 0; border-top: 1px solid var(--line); margin: clamp(10px, 3vh, 26px) 0 clamp(10px, 3vh, 28px); }
+
+.dm label {
+  display: block; margin: 0 0 clamp(4px, 0.9vh, 8px);
+  font-size: clamp(13px, 1.8vh, 14.5px); font-weight: 400; color: var(--muted);
+}
+
+.dm-input {
+  display: flex; align-items: center; gap: 10px;
+  height: clamp(38px, 6.2vh, 52px); padding: 0 18px; margin-bottom: clamp(8px, 2.2vh, 20px);
+  background: #fff;
+  border: 1px solid var(--field-line); border-radius: 10px;
+  transition: border-color .15s, box-shadow .15s;
+}
+.dm-input:focus-within { border-color: var(--orange); box-shadow: 0 0 0 3px rgba(234, 106, 10, 0.12); }
+.dm-input.invalid { border-color: #e5484d; box-shadow: none; }
+.dm-input input {
+  flex: 1; min-width: 0; height: 100%;
+  border: 0; outline: 0; background: transparent;
+  font: inherit; font-size: 15px; color: var(--ink);
+}
+.dm-input input::placeholder { color: #b5b5b5; }
+
+.dm .dm-check {
+  display: flex; align-items: center; gap: 10px;
+  margin: 0 0 clamp(8px, 2.4vh, 22px);
+  font-size: 14px; color: #6f6f6f; cursor: pointer;
+}
+.dm-check input {
+  appearance: none; width: 16px; height: 16px; margin: 0;
+  border: 1.5px solid #c9c9c9; border-radius: 4px; background: #fff; cursor: pointer; display: grid; place-items: center;
+}
+.dm-check input:checked { background: var(--orange); border-color: var(--orange); }
+.dm-check input:checked::after { content: ""; width: 8px; height: 4px; border: 1.6px solid #fff; border-top: 0; border-right: 0; transform: translateY(-1px) rotate(-45deg); }
+
+.dm-btn {
+  width: 100%; height: clamp(40px, 6.4vh, 54px); margin-top: clamp(2px, 0.6vh, 6px);
+  background: var(--orange); color: #fff;
+  border: 0; border-radius: 10px;
+  box-shadow: 0 6px 16px rgba(234, 106, 10, 0.28);
+  font: inherit; font-size: clamp(15px, 2.1vh, 17px); font-weight: 500; cursor: pointer;
+  transition: background .15s, transform .05s;
+}
+.dm-btn:hover { background: var(--orange-dark); }
+.dm-btn:active { transform: translateY(1px); }
+.dm-btn:disabled { opacity: .7; cursor: progress; }
+
+.dm-links { margin-top: clamp(8px, 2vh, 18px); text-align: center; font-size: clamp(13.5px, 1.9vh, 15px); }
+.dm-links p { margin: 0; }
+.dm-links .muted { color: var(--muted); }
+.dm-links a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; font-weight: 500; }
+.dm-links a:hover { color: var(--orange); }
+
+.dm-alert {
+  font-size: 14px; line-height: 1.4; padding: clamp(6px, 1.3vh, 12px) 14px; border-radius: 10px;
+  margin: 0 0 clamp(8px, 2vh, 20px);
+}
+.dm-alert-error { background: #fdecec; color: #b42318; }
+.dm-alert-warning { background: #fff4e8; color: #8a4300; }
+.dm-alert-success { background: #e8f6ee; color: #1e7a46; }
+.dm-alert-info { background: #fff4e8; color: #8a4300; }
+
+.dm-reveal {
+  flex: none; border: 0; background: transparent; padding: 4px 2px;
+  font: inherit; font-size: 13px; font-weight: 500; color: #8a8a8a; cursor: pointer;
+}
+.dm-reveal:hover { color: var(--orange); }
+.dm-hint { margin: clamp(-8px, -0.8vh, -2px) 0 clamp(8px, 2vh, 20px); font-size: 13px; line-height: 1.4; color: var(--muted); }
+
+/* ---------------------------------------------------------------- small screens */
+@media (max-width: 860px) {
+  /* one column: the form alone, so it still fits without scrolling */
+  .dm-frame { grid-template-columns: 1fr; height: auto; max-height: 100%; }
+  .dm-art { display: none; }
+  .dm-form { padding: clamp(8px, 2vh, 20px) 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dm-art-bars span { animation: none; }
+}

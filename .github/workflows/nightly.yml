@@ -1,0 +1,32 @@
+name: nightly
+
+# Full end-to-end run against the real compose stack + full Ragas set.
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+env:
+  # Copy packages out of uv's cache instead of hardlinking them: NLTK refuses to open
+  # hardlinked data files (a CWE-59 guard), which breaks the LlamaIndex chunker on Linux.
+  UV_LINK_MODE: copy
+
+jobs:
+  e2e:
+    # Needs a real LLM key, so it is opt-in: set the repository variable
+    # LLM_EVALS_ENABLED=true and the secret DEEPSEEK_API_KEY.
+    if: ${{ vars.LLM_EVALS_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: cp .env.example .env && echo "DEEPSEEK_API_KEY=$DEEPSEEK_API_KEY" >> .env
+      - run: docker compose up -d --build --wait
+      - run: uv sync --frozen --all-packages --group eval
+      - run: uv run pytest -m e2e tests/e2e
+      - run: uv run python -m eval.ragas_eval --out eval/results/ragas-full.json
+      - if: failure()
+        run: docker compose logs --tail 200

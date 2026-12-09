@@ -1,0 +1,72 @@
+name: eval
+
+# Quality gate: runs when anything that can change answers changes.
+on:
+  pull_request:
+    paths:
+      - "packages/core/src/rag_core/prompts/**"
+      - "packages/core/src/rag_core/services/**"
+      - "packages/adapters/src/rag_adapters/chunking.py"
+      - "packages/adapters/src/rag_adapters/embeddings.py"
+      - "packages/adapters/src/rag_adapters/rerankers.py"
+      - "apps/query-api/src/query_api/graph/**"
+      - "eval/**"
+  workflow_dispatch:
+
+env:
+  # Copy packages out of uv's cache instead of hardlinking them: NLTK refuses to open
+  # hardlinked data files (a CWE-59 guard), which breaks the LlamaIndex chunker on Linux.
+  UV_LINK_MODE: copy
+
+jobs:
+  retrieval-and-safety:
+    # Deterministic, no LLM key needed: recall@k / MRR / nDCG per retrieval mode +
+    # ACL canary leakage + prompt-injection suite. Fails the PR on regression vs baseline.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --all-packages --group eval
+      - name: Cache embedding models
+        uses: actions/cache@v4
+        with:
+          path: .models
+          key: models-${{ hashFiles('packages/core/src/rag_core/config.py') }}
+      - run: uv run python -m eval.retrieval_eval --compare eval/baseline.json --out eval/results/retrieval.json
+      - run: uv run python -m eval.safety_eval --out eval/results/safety.json
+      # DeepEval behaviour checks: accuracy bar, refusals, ACL leaks, injections (no keys)
+      - run: uv run pytest eval/deepeval -q -p no:cacheprovider
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-results
+          path: eval/results/
+
+  answer-quality:
+    # LLM-judged (Ragas faithfulness / answer relevancy / context precision). Costs tokens, so
+    # it is opt-in (repository variable LLM_EVALS_ENABLED=true + secret DEEPSEEK_API_KEY) and
+    # never runs for forks.
+    runs-on: ubuntu-latest
+    if: ${{ vars.LLM_EVALS_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    env:
+      DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen --all-packages --group eval
+      - run: uv run python -m eval.ragas_eval --limit 25 --out eval/results/ragas.json
+      # DeepEval LLM-judged metrics (faithfulness, relevancy, contextual precision, citation
+      # G-Eval). No LiteLLM gateway in CI: the judge talks to DeepSeek's OpenAI-compatible API.
+      - run: uv run pytest eval/deepeval -q -p no:cacheprovider -k judged
+        env:
+          DEEPEVAL_JUDGE: "1"
+          LLM_GATEWAY_URL: https://api.deepseek.com
+          LLM_GATEWAY_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          DEEPEVAL_JUDGE_MODEL: deepseek-chat
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ragas-results
+          path: eval/results/
