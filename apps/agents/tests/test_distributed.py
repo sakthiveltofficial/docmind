@@ -154,11 +154,15 @@ async def test_supervisor_turn_runs_as_a_durable_temporal_workflow():
 @pytest.mark.unit
 async def test_discovery_runs_on_a_freshly_booted_host(monkeypatch: pytest.MonkeyPatch):
     # time.monotonic() counts from boot: on a new CI runner or VM it can be below the
-    # discovery TTL, which must not be mistaken for "discovered recently".
+    # discovery TTL (or the agent's skill-cache TTL), which must not be mistaken for
+    # "fetched recently".
     from types import SimpleNamespace
 
+    import agents.a2a_service as service
     import agents.supervisor.activities as mod
 
-    monkeypatch.setattr(mod, "time", SimpleNamespace(monotonic=lambda: 1.0))
+    booted = SimpleNamespace(monotonic=lambda: 1.0)
+    monkeypatch.setattr(mod, "time", booted)
+    monkeypatch.setattr(service, "time", booted)
     acts = SupervisorActivities(SETTINGS, OfflineLLMs(), transport=await services())  # type: ignore[arg-type]
     assert [a.name for a in await acts.discover_agents()] == ["rag"]
