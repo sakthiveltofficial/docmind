@@ -74,8 +74,11 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = 60.0
 
     # ------------------------------------------------------------------ chunking
-    chunk_strategy: Literal["recursive", "semantic"] = "recursive"
+    chunk_strategy: Literal["recursive", "semantic", "docling"] = "recursive"
     # "recursive" = structure-aware (headings -> sections -> size-bounded chunks)
+    # "docling"   = Docling layout model to parse + its HybridChunker (optional dependency
+    #               group `docling`; the parser worker needs it too)
+    docling_ocr: bool = False  # OCR for scanned PDFs (Docling only; another model, slower)
     chunk_size_tokens: int = 384  # target, counted with the embedding model's tokenizer
     chunk_overlap_tokens: int = 48  # sentence overlap inside a section
     chunk_min_tokens: int = 64  # smaller sections are merged into the next one

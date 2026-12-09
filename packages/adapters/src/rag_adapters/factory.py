@@ -6,7 +6,7 @@ from __future__ import annotations
 from typing import Any
 
 from rag_core.config import Settings
-from rag_core.ports import LLM, Chunker, PiiMasker, Reranker, SparseEmbedder
+from rag_core.ports import LLM, Chunker, Parser, PiiMasker, Reranker, SparseEmbedder
 from rag_core.services.guardrails import NoopPiiMasker, RegexPiiMasker
 
 
@@ -100,6 +100,19 @@ def build_chunker(settings: Settings, dense: Any | None = None) -> Chunker:
         "embed_max_tokens": settings.embed_max_tokens,
         "counter": embedder_token_counter(settings.embedding_model, settings.model_cache_dir),
     }
+    if settings.chunk_strategy == "docling":
+        from rag_adapters.docling_backend import DoclingChunker
+
+        return DoclingChunker(
+            settings.chunk_size_tokens,
+            min_tokens=settings.chunk_min_tokens,
+            embed_max_tokens=settings.embed_max_tokens,
+            embedding_model=settings.embedding_model,
+            cache_dir=settings.model_cache_dir,
+            fallback=StructureAwareChunker(
+                settings.chunk_size_tokens, settings.chunk_overlap_tokens, **sizes
+            ),
+        )
     if settings.chunk_strategy == "semantic":
         if dense is None or not hasattr(dense, "embed_sync"):
             raise ValueError("semantic chunking needs a dense embedder with embed_sync")
@@ -107,6 +120,21 @@ def build_chunker(settings: Settings, dense: Any | None = None) -> Chunker:
             dense.embed_sync, settings.chunk_size_tokens, settings.chunk_overlap_tokens, **sizes
         )
     return StructureAwareChunker(settings.chunk_size_tokens, settings.chunk_overlap_tokens, **sizes)
+
+
+def build_parser(settings: Settings) -> Parser:
+    if settings.chunk_strategy == "docling":
+        import os
+
+        from rag_adapters.docling_backend import DoclingParser
+
+        return DoclingParser(
+            ocr=settings.docling_ocr,
+            artifacts_path=os.path.join(settings.model_cache_dir, "docling"),
+        )
+    from rag_adapters.parsing import DocumentParser
+
+    return DocumentParser()
 
 
 def build_blob(settings: Settings) -> Any:

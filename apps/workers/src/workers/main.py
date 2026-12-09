@@ -21,10 +21,10 @@ from rag_adapters.factory import (
     build_blob,
     build_chunker,
     build_dense,
+    build_parser,
     build_reranker,
     build_sparse,
 )
-from rag_adapters.parsing import DocumentParser
 from rag_adapters.vectorstore import QdrantVectorStore
 from rag_core.config import get_settings
 from rag_core.domain import Topics
@@ -50,7 +50,7 @@ def _build_stage(name: str, deps: WorkerDeps) -> Stage:
     if name == "parser":
         from workers.stages.parser import ParserStage
 
-        return ParserStage(deps, DocumentParser())
+        return ParserStage(deps, build_parser(s))
     if name == "chunker":
         from workers.stages.chunker import ChunkerStage
 
@@ -115,6 +115,22 @@ def _warmup() -> None:
     build_sparse(settings)
     if settings.reranker_provider == "fastembed":
         build_reranker(settings)
+    if settings.chunk_strategy == "docling":
+        from pathlib import Path
+
+        from docling.utils.model_downloader import download_models
+
+        # Layout + table-structure models only (+ OCR if enabled), into the shared cache
+        # that DoclingParser reads (`<model_cache_dir>/docling`).
+        download_models(
+            Path(settings.model_cache_dir) / "docling",
+            with_layout=True,
+            with_tableformer=True,
+            with_rapidocr=settings.docling_ocr,
+            with_form_field_classifier=False,
+            with_code_formula=False,
+            with_picture_classifier=False,
+        )
     log.info("warmup_done", embedding=settings.embedding_model, reranker=settings.reranker_model)
 
 

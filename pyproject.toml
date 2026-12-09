@@ -25,6 +25,12 @@ dev = [
     "testcontainers[postgres,qdrant]>=4.8",
     "pre-commit>=4.0",
 ]
+docling = [
+    "rag-adapters[docling]",
+    # direct, so the CPU-only index below applies (uv sources only bind direct deps)
+    "torch",
+    "torchvision",
+]
 eval = [
     "ragas>=0.2.10,<0.3",
     "langchain-openai>=0.2",
@@ -49,6 +55,15 @@ query-api = { workspace = true }
 workers = { workspace = true }
 agentkit = { workspace = true }
 agents = { workspace = true }
+# Docling's PyTorch: CPU builds only. Without this, Linux resolves to the CUDA build
+# (several GB of NVIDIA libraries) that an embedding-free layout model doesn't need.
+torch = [{ index = "pytorch-cpu" }]
+torchvision = [{ index = "pytorch-cpu" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 # ---------------------------------------------------------------- tooling
 [tool.ruff]

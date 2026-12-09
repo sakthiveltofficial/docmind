@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 
 from rag_core.domain import DocStatus, DocumentEvent, ParsedPage, StoredChunk, Topics
-from rag_core.ports import Chunker, PermanentError
+from rag_core.ports import Chunker, DocumentChunker, PermanentError
 from rag_core.services.ids import artifact_key, chunk_point_id
 
 from workers.deps import WorkerDeps
@@ -34,7 +34,11 @@ class ChunkerStage:
         parsed = await self.deps.blob.get_json(event.artifact_key)
         pages = [ParsedPage(**p) for p in parsed["pages"]]
 
-        drafts = await asyncio.to_thread(self.chunker.chunk, pages, doc.filename)
+        document = parsed.get("document")  # a structured parser's tree, when there is one
+        if document is not None and isinstance(self.chunker, DocumentChunker):
+            drafts = await asyncio.to_thread(self.chunker.chunk_document, document, doc.filename)
+        else:
+            drafts = await asyncio.to_thread(self.chunker.chunk, pages, doc.filename)
         if not drafts:
             raise PermanentError("document produced no chunks")
 

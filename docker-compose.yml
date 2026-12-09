@@ -73,6 +73,9 @@ services:
     build:
       context: .
       dockerfile: infra/docker/python.Dockerfile
+      args:
+        # "--group docling" bakes in Docling (+ CPU PyTorch, ~1 GB) for CHUNK_STRATEGY=docling
+        UV_SYNC_ARGS: ${UV_SYNC_ARGS:-}
     command: uvicorn ingest_api.main:app --host 0.0.0.0 --port 8000 --root-path /api/ingest --proxy-headers --forwarded-allow-ips=*
     environment:
       <<: *app-env

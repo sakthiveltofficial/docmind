@@ -206,7 +206,7 @@ make test        # unit tests (no Docker)     make eval   # retrieval + safety e
 packages/core           domain models, ports (interfaces), pure services: authz, RRF,
                         retrieval, guardrails, context building, memory/compaction, prompts
 packages/adapters       Qdrant, FastEmbed, LiteLLM client, S3, Kafka, Postgres (+ migrations),
-                        Redis, Keycloak JWT, parsers, LlamaIndex chunkers
+                        Redis, Keycloak JWT, parsers + chunkers (built-in and Docling)
 packages/observability  structlog JSON logs, OpenTelemetry, Langfuse wrapper
 packages/agentkit       the agent library: ReAct loop, supervisor loop, agent definitions,
                         A2A protocol, MCP tool bridge + MCP servers, signed scope tokens
@@ -340,6 +340,22 @@ ADRs with more detail are in [`docs/adr`](docs/adr).
 - A semantic chunker is available via `CHUNK_STRATEGY=semantic`; it is not the default because it embeds every sentence during ingestion.
 
 Why structure-first: a heading is the author telling you where one topic ends. Fixed-size windows cut tables and definitions in half; pure semantic splitting is expensive and still ignores the headings. Measured on real proposal, invoice and report files, this gave 0 truncated tokens (from 265), 1 tiny chunk (from 7) and every table intact.
+
+**Docling backend (optional, `CHUNK_STRATEGY=docling`).** The built-in PDF parser reads the character stream, so it can't *see* layout: borderless tables and multi-column pages come out as lines. Docling runs a layout model and a table-structure model (TableFormer) on every page and returns a typed document tree, and its `HybridChunker` chunks along that tree. I kept both behind the same two ports, because the right choice depends on the documents:
+
+| | Built-in (default) | Docling |
+|---|---|---|
+| How it finds structure | font sizes, bold lines, ruling lines | layout model + TableFormer |
+| Borderless tables, multi-column pages | lines of text | tables and reading order recovered |
+| Speed (my 16-page proposal, CPU) | under 1 s | ~157 s (~10 s/page on a 16 GB laptop under memory pressure) |
+| Footprint | pure Python | PyTorch (CPU build) + ~670 MB of models |
+
+How it fits the pipeline without changing it:
+- The parser and chunker are separate workers, so the parser stores Docling's document tree in the parsed artifact in S3, next to the usual per-page markdown. The chunker uses the tree when it is there (`DocumentChunker`), and the page chunker when it isn't (plain text, or files parsed before the switch).
+- The `HybridChunker` counts tokens with our embedder's tokenizer and leaves room for the `filename > section` header, so nothing is truncated. Tables are serialized as markdown (split by rows with the header repeated), the same as the built-in path, and tiny chunks are folded into the next one with their heading kept.
+- On my proposal PDF: 39 chunks from 32 sections, 0 over the embedder's limit, 24 chunks carrying tables.
+- It is an **opt-in dependency group**: `uv sync --all-packages --group docling`, then `uv run python -m workers warmup` downloads the models once into `.models/docling`. For images: `UV_SYNC_ARGS="--group docling" docker compose build`. PyTorch is pinned to the CPU-only index, so a Linux image doesn't pull several GB of CUDA libraries. CI and the default image stay light.
+- Switching an existing deployment re-parses only new uploads; re-ingest a file to re-chunk it.
 
 **Retrieval:**
 - Dense (HNSW, cosine, int8-quantized with rescoring) and sparse (BM25 with IDF) searches run in parallel, top 40 each, with the tenant and ACL filter inside the search.
@@ -579,7 +595,7 @@ What I'd watch for with AI-written code: confident but untested assumptions abou
 ## Known limitations
 
 - No OCR: scanned PDFs fail with a clear reason.
-- PDF tables are found by their ruling lines; borderless tables come through as text. Complex multi-column layouts can interleave columns. A model-based layout parser (Docling) is the upgrade, and it only touches `parsing.py`.
+- With the default parser, PDF tables are found by their ruling lines; borderless tables come through as text and multi-column layouts can interleave columns. `CHUNK_STRATEGY=docling` fixes both, at ~10 s per page on CPU (a GPU worker pool is the production answer).
 - The injection guard is pattern-based and will miss novel phrasings. The ACL boundary is what makes that acceptable. A classifier model (Llama Guard / Prompt Guard) is the next step.
 - The golden set is small (see above).
 - Memory extraction and summaries use the same chat model. A cheaper model would do.
@@ -596,7 +612,7 @@ What I'd watch for with AI-written code: confident but untested assumptions abou
 
 1. **Evaluation flywheel:** turn 👎 answers into golden-set candidates, grow the set to ~300 questions, and add a per-tenant eval dashboard.
 2. **Better retrieval:**
-   - OCR and a model-based layout parser (Docling) for borderless tables and multi-column PDFs
+   - OCR for scanned PDFs (`DOCLING_OCR=true` exists but is untested at scale), and routing per file: Docling only for PDFs whose text layer shows tables or columns
    - parent-document retrieval (small chunks to match, the whole section to read); the section paths are already on every chunk
    - a cheaper, faster model for agent steps and a stronger one for the final answer
 3. **An injection classifier** at input and on retrieved chunks; output PII via Presidio by default.
