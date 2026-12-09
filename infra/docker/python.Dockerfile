@@ -22,8 +22,10 @@ COPY apps/query-api/pyproject.toml apps/query-api/pyproject.toml
 COPY apps/workers/pyproject.toml apps/workers/pyproject.toml
 COPY packages/agentkit/pyproject.toml packages/agentkit/pyproject.toml
 COPY apps/agents/pyproject.toml apps/agents/pyproject.toml
+# Optional dependency groups, e.g. --build-arg UV_SYNC_ARGS="--group docling"
+ARG UV_SYNC_ARGS=""
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-dev --no-install-workspace --all-packages
+    uv sync --frozen --no-dev --no-install-workspace --all-packages $UV_SYNC_ARGS
 
 # ---------------------------------------------------------------- our code (non-editable install)
 COPY packages packages
@@ -32,7 +34,7 @@ COPY apps/query-api apps/query-api
 COPY apps/workers apps/workers
 COPY apps/agents apps/agents
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-dev --no-editable --all-packages
+    uv sync --frozen --no-dev --no-editable --all-packages $UV_SYNC_ARGS
 
 # ---------------------------------------------------------------- runtime
 FROM python:3.12-slim AS runtime
