@@ -1,0 +1,49 @@
+# LiteLLM gateway: the ONLY place that knows provider names, keys and fallbacks.
+# Services call aliases ("deepseek-flash"); switching provider = editing this file.
+model_list:
+  # ---- chat models (switchable per request from the UI; allowlist = LLM_MODELS) ----
+  - model_name: deepseek-flash
+    litellm_params:
+      model: deepseek/deepseek-flash          # DeepSeek V4.1 Flash
+      api_key: os.environ/DEEPSEEK_API_KEY
+  - model_name: deepseek-pro
+    litellm_params:
+      model: deepseek/deepseek-v4-pro         # DeepSeek V4 Pro
+      api_key: os.environ/DEEPSEEK_API_KEY
+
+  # ---- optional providers: uncomment, set the key in .env, add the alias to LLM_MODELS ----
+  # - model_name: claude
+  #   litellm_params:
+  #     model: anthropic/claude-opus-5-5
+  #     api_key: os.environ/ANTHROPIC_API_KEY
+  # - model_name: gpt
+  #   litellm_params:
+  #     model: openai/gpt-4.1-mini
+  #     api_key: os.environ/OPENAI_API_KEY
+  # - model_name: local
+  #   litellm_params:
+  #     model: ollama/llama3.1
+  #     api_base: http://host.docker.internal:11434
+
+  # ---- proprietary embeddings / reranker (EMBEDDING_PROVIDER=gateway, RERANKER_PROVIDER=gateway) ----
+  # - model_name: text-embedding-3-small
+  #   litellm_params:
+  #     model: openai/text-embedding-3-small
+  #     api_key: os.environ/OPENAI_API_KEY
+  # - model_name: rerank-v3.5
+  #   litellm_params:
+  #     model: cohere/rerank-v3.5
+  #     api_key: os.environ/COHERE_API_KEY
+
+router_settings:
+  # If Pro is down or rate-limited, answer with Flash instead of failing.
+  fallbacks:
+    - deepseek-pro: ["deepseek-flash"]
+
+litellm_settings:
+  drop_params: true        # silently drop params a provider doesn't support
+  num_retries: 2
+  request_timeout: 120
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY

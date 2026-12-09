@@ -1,0 +1,262 @@
+{
+  "realm": "chatdocs",
+  "enabled": true,
+  "displayName": "DocMind",
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "failureFactor": 5,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "maxDeltaTimeSeconds": 43200,
+  "quickLoginCheckMilliSeconds": 1000,
+  "minimumQuickLoginWaitSeconds": 60,
+  "passwordPolicy": "length(8) and maxLength(128) and notUsername and notEmail",
+  "sslRequired": "none",
+  "accessTokenLifespan": 900,
+  "ssoSessionIdleTimeout": 28800,
+  "roles": {
+    "realm": [
+      {
+        "name": "owner",
+        "description": "Tenant owner"
+      },
+      {
+        "name": "admin",
+        "description": "Tenant admin: read all docs, usage, audit, reindex"
+      },
+      {
+        "name": "editor",
+        "description": "Upload and manage own documents"
+      },
+      {
+        "name": "viewer",
+        "description": "Ask questions over documents shared with them"
+      }
+    ]
+  },
+  "groups": [
+    {
+      "name": "acme",
+      "subGroups": [
+        {
+          "name": "finance"
+        },
+        {
+          "name": "engineering"
+        },
+        {
+          "name": "hr"
+        }
+      ]
+    },
+    {
+      "name": "globex",
+      "subGroups": [
+        {
+          "name": "ops"
+        }
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "docmind-web",
+      "name": "DocMind web (server-side sign-in)",
+      "enabled": true,
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": [],
+      "webOrigins": [],
+      "attributes": {},
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "true",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "audience-chat-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "chat-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ],
+      "clientAuthenticatorType": "client-secret",
+      "secret": "docmind-local-dev-secret",
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false
+    },
+    {
+      "clientId": "docmind-provisioner",
+      "name": "DocMind sign-up (server-side account provisioning)",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "docmind-provisioner-local-secret",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "redirectUris": [],
+      "webOrigins": [],
+      "attributes": {}
+    }
+  ],
+  "users": [
+    {
+      "id": "efea4783-474e-5f00-bfd4-17f327a8046a",
+      "username": "alice",
+      "enabled": true,
+      "email": "alice@acme.test",
+      "emailVerified": true,
+      "firstName": "Alice",
+      "lastName": "Admin",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Passw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-chatdocs",
+        "admin"
+      ],
+      "groups": [
+        "/acme"
+      ]
+    },
+    {
+      "id": "09bf0ea3-30e6-59db-bfdd-fb3e88815a82",
+      "username": "bob",
+      "enabled": true,
+      "email": "bob@acme.test",
+      "emailVerified": true,
+      "firstName": "Bob",
+      "lastName": "Finance",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Passw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-chatdocs",
+        "editor"
+      ],
+      "groups": [
+        "/acme/finance"
+      ]
+    },
+    {
+      "id": "abca608c-6983-5b21-9b43-ebf749c0e205",
+      "username": "carol",
+      "enabled": true,
+      "email": "carol@acme.test",
+      "emailVerified": true,
+      "firstName": "Carol",
+      "lastName": "Engineer",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Passw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-chatdocs",
+        "viewer"
+      ],
+      "groups": [
+        "/acme/engineering"
+      ]
+    },
+    {
+      "id": "702e61c6-8381-5b12-aaa7-8b355f81826d",
+      "username": "henry",
+      "enabled": true,
+      "email": "henry@acme.test",
+      "emailVerified": true,
+      "firstName": "Henry",
+      "lastName": "HR",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Passw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-chatdocs",
+        "editor"
+      ],
+      "groups": [
+        "/acme/hr"
+      ]
+    },
+    {
+      "id": "396ed262-2786-569b-ba3c-0348d9ff3c9b",
+      "username": "dave",
+      "enabled": true,
+      "email": "dave@globex.test",
+      "emailVerified": true,
+      "firstName": "Dave",
+      "lastName": "Globex",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Passw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-chatdocs",
+        "owner"
+      ],
+      "groups": [
+        "/globex/ops"
+      ]
+    },
+    {
+      "id": "db13f1ed-9a17-53f3-8418-3c0584bfba71",
+      "username": "service-account-docmind-provisioner",
+      "enabled": true,
+      "serviceAccountClientId": "docmind-provisioner",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "query-groups",
+          "query-users",
+          "view-realm",
+          "view-users"
+        ]
+      }
+    }
+  ],
+  "components": {
+    "org.keycloak.userprofile.UserProfileProvider": [
+      {
+        "providerId": "declarative-user-profile",
+        "subComponents": {},
+        "config": {
+          "kc.user.profile.config": [
+            "{\"attributes\":[{\"name\":\"username\",\"displayName\":\"${username}\",\"validations\":{\"length\":{\"min\":3,\"max\":255},\"username-prohibited-characters\":{},\"up-username-not-idn-homograph\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"email\",\"displayName\":\"${email}\",\"validations\":{\"email\":{},\"length\":{\"max\":255}},\"required\":{\"roles\":[\"user\"]},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"firstName\",\"displayName\":\"${firstName}\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"required\":{\"roles\":[\"user\"]},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"lastName\",\"displayName\":\"${lastName}\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false}],\"groups\":[{\"name\":\"user-metadata\",\"displayHeader\":\"User metadata\",\"displayDescription\":\"Attributes, which refer to user metadata\"}]}"
+          ]
+        }
+      }
+    ]
+  }
+}

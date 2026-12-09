@@ -1,0 +1,23 @@
+{"id": "q01", "question": "How long do customers have to request a refund?", "expected_doc": "refund-policy.md", "answer_contains": ["30 days"], "access": "tenant"}
+{"id": "q02", "question": "How quickly are approved refunds paid back?", "expected_doc": "refund-policy.md", "answer_contains": ["14 days"], "access": "tenant"}
+{"id": "q03", "question": "Can I get a refund for a gift card?", "expected_doc": "refund-policy.md", "answer_contains": ["cannot"], "access": "tenant"}
+{"id": "q04", "question": "Are downloaded digital products refundable?", "expected_doc": "refund-policy.md", "answer_contains": ["non-refundable"], "access": "tenant"}
+{"id": "q05", "question": "What refund terms apply to enterprise customers?", "expected_doc": "refund-policy.md", "answer_contains": ["master services agreement"], "access": "tenant"}
+{"id": "q06", "question": "After how many minutes must my screen lock?", "expected_doc": "security-policy.md", "answer_contains": ["5 minutes"], "access": "tenant"}
+{"id": "q07", "question": "What is the minimum password length?", "expected_doc": "security-policy.md", "answer_contains": ["14 characters"], "access": "tenant"}
+{"id": "q08", "question": "Which systems require multi-factor authentication?", "expected_doc": "security-policy.md", "answer_contains": ["VPN"], "access": "tenant"}
+{"id": "q09", "question": "How fast must I report a stolen laptop?", "expected_doc": "security-policy.md", "answer_contains": ["1 hour"], "access": "tenant"}
+{"id": "q10", "question": "What are the data classification levels?", "expected_doc": "security-policy.md", "answer_contains": ["Restricted"], "access": "tenant"}
+{"id": "q11", "question": "What is the daily meal allowance for international trips?", "expected_doc": "travel-expense-policy.md", "answer_contains": ["85"], "access": "tenant"}
+{"id": "q12", "question": "When can I fly business class?", "expected_doc": "travel-expense-policy.md", "answer_contains": ["6 hours"], "access": "tenant"}
+{"id": "q13", "question": "What is the hotel cap per night?", "expected_doc": "travel-expense-policy.md", "answer_contains": ["220"], "access": "tenant"}
+{"id": "q14", "question": "Who must approve an expense claim over 1000 USD?", "expected_doc": "travel-expense-policy.md", "answer_contains": ["finance controller"], "access": "tenant"}
+{"id": "q15", "question": "How many days in advance should flights be booked?", "expected_doc": "travel-expense-policy.md", "answer_contains": ["14 days"], "access": "tenant"}
+{"id": "q16", "question": "How many approvals does a change to billing code need?", "expected_doc": "engineering-onboarding.md", "answer_contains": ["two"], "access": "tenant"}
+{"id": "q17", "question": "When do engineers join the on-call rotation?", "expected_doc": "engineering-onboarding.md", "answer_contains": ["3 months"], "access": "tenant"}
+{"id": "q18", "question": "How long does an onboarding buddy stay with a new engineer?", "expected_doc": "engineering-onboarding.md", "answer_contains": ["30 days"], "access": "tenant"}
+{"id": "q19", "question": "How quickly must the on-call engineer acknowledge a page?", "expected_doc": "engineering-onboarding.md", "answer_contains": ["15 minutes"], "access": "tenant"}
+{"id": "q20", "question": "What is the salary band for level L4?", "expected_doc": "hr-compensation.md", "answer_contains": ["125,000"], "access": "hr"}
+{"id": "q21", "question": "What is the bonus target for L5?", "expected_doc": "hr-compensation.md", "answer_contains": ["15 percent"], "access": "hr"}
+{"id": "q22", "question": "Who won the 1966 football world cup?", "expected_doc": null, "answer_contains": [], "access": "tenant"}
+{"id": "q23", "question": "What is the parental leave policy?", "expected_doc": null, "answer_contains": [], "access": "tenant"}
