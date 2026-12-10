@@ -10,9 +10,9 @@
 name: chatdocs
 
 x-app: &app
-  # Built locally by default. To run the published image instead, set PYTHON_IMAGE (and
-  # WEB_IMAGE) in .env, then `docker compose pull && docker compose up -d --no-build`.
-  image: ${PYTHON_IMAGE:-chatdocs-python:local}
+  # The images CI publishes to GitHub Container Registry. `docker compose pull` fetches them;
+  # `docker compose build` builds from source under the same name. Override with PYTHON_IMAGE.
+  image: ${PYTHON_IMAGE:-ghcr.io/sakthiveltofficial/docmind-python:latest}
   env_file: [.env]
   environment: &app-env
     APP_ENV: local
@@ -55,7 +55,7 @@ services:
     restart: unless-stopped
 
   web:
-    image: ${WEB_IMAGE:-chatdocs-web:local}
+    image: ${WEB_IMAGE:-ghcr.io/sakthiveltofficial/docmind-web:latest}
     build:
       context: ./apps/web
     environment:
